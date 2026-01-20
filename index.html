@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lost and Found System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f2f2;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            background: #ccc;
+            border-radius: 5px;
+        }
+
+        button.active {
+            background: #007bff;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+        }
+
+        .item-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .status-verified {
+            color: green;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            color: orange;
+            font-weight: bold;
+        }
+
+        .admin-box {
+            background: #222;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Lost and Found System</h1>
+
+<div class="tabs">
+    <button class="active" onclick="openTab('search', this)">Search Items</button>
+    <button onclick="openTab('report', this)">Report Item</button>
+    <button onclick="openTab('admin', this)">Admin</button>
+</div>
+
+<!-- SEARCH TAB -->
+<div id="search" class="tab-content active">
+    <input type="text" id="searchBox" placeholder="Search items...">
+    <div id="itemsList"></div>
+</div>
+
+<!-- REPORT TAB -->
+<div id="report" class="tab-content">
+    <form id="reportForm">
+        <select required id="type">
+            <option value="">Select Type</option>
+            <option value="lost">Lost</option>
+            <option value="found">Found</option>
+        </select>
+
+        <input type="text" id="itemName" placeholder="Item Name" required>
+        <textarea id="description" placeholder="Description" required></textarea>
+        <input type="text" id="location" placeholder="Location" required>
+        <input type="date" id="date" required>
+        <input type="text" id="personName" placeholder="Your Name" required>
+        <input type="tel" id="mobile" placeholder="Mobile Number" required>
+
+        <button type="submit">Submit Report</button>
+    </form>
+</div>
+
+<!-- ADMIN TAB -->
+<div id="admin" class="tab-content">
+    <div class="admin-box">
+        <input type="password" id="adminPass" placeholder="Admin Password">
+        <button onclick="loginAdmin()">Login</button>
+
+        <div id="adminPanel" style="display:none;">
+            <h3>Pending Reports</h3>
+            <div id="pendingList"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let items = JSON.parse(localStorage.getItem("items")) || [];
+    const ADMIN_PASSWORD = "admin123";
+
+    function openTab(tab, btn) {
+        document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+
+        document.getElementById(tab).classList.add("active");
+        btn.classList.add("active");
+
+        if (tab === "search") showItems();
+    }
+
+    function showItems() {
+        const list = document.getElementById("itemsList");
+        const query = document.getElementById("searchBox").value.toLowerCase();
+
+        const verified = items.filter(i => i.status === "verified" &&
+            (i.name.toLowerCase().includes(query) ||
+             i.description.toLowerCase().includes(query)));
+
+        list.innerHTML = verified.map(i => `
+            <div class="item-card">
+                <h3>${i.name}</h3>
+                <p>${i.description}</p>
+                <p><b>Location:</b> ${i.location}</p>
+                <p class="status-verified">Verified</p>
+            </div>
+        `).join("");
+    }
+
+    document.getElementById("searchBox").addEventListener("input", showItems);
+
+    document.getElementById("reportForm").addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        const item = {
+            id: Date.now(),
+            type: type.value,
+            name: itemName.value,
+            description: description.value,
+            location: location.value,
+            date: date.value,
+            person: personName.value,
+            mobile: mobile.value,
+            status: "pending"
+        };
+
+        items.push(item);
+        localStorage.setItem("items", JSON.stringify(items));
+
+        alert("Report submitted for admin verification.");
+        this.reset();
+    });
+
+    function loginAdmin() {
+        if (adminPass.value === ADMIN_PASSWORD) {
+            adminPanel.style.display = "block";
+            showPending();
+        } else {
+            alert("Wrong password");
+        }
+    }
+
+    function showPending() {
+        const list = document.getElementById("pendingList");
+        const pending = items.filter(i => i.status === "pending");
+
+        list.innerHTML = pending.map(i => `
+            <div class="item-card">
+                <b>${i.name}</b>
+                <p>${i.description}</p>
+                <button onclick="approve(${i.id})">Approve</button>
+            </div>
+        `).join("");
+    }
+
+    function approve(id) {
+        const item = items.find(i => i.id === id);
+        item.status = "verified";
+        localStorage.setItem("items", JSON.stringify(items));
+        showPending();
+        showItems();
+    }
+
+    showItems();
+</script>
+
+</body>
+</html>
